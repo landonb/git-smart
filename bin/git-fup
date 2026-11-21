@@ -33,7 +33,7 @@ GIT_REBASE_TODO_PATH=".git/rebase-merge/git-rebase-todo"
 # - USYNC: This environ is used in git-smart and tig-newtons:
 GITSMART_POST_REBASE_EXECS_TAG=" #git-abort"
 
-git_fixup_and_rebase () {
+git_fixup_and_rebase() {
   local commit="$1"
 
   if [ -z "${commit}" ]; then
@@ -46,7 +46,7 @@ git_fixup_and_rebase () {
   # but change to the root directory just to be safe (this is from a
   # reverted "feature" that called `git --no-pager diff --name-only`,
   # which returns paths relative to root, so best run from root).
-  git_root () {
+  git_root() {
     git rev-parse --show-toplevel
   }
 
@@ -93,7 +93,7 @@ git_fixup_and_rebase () {
 
     if [ -n "${GIT_POST_REBASE_EXEC}" ]; then
       echo "exec ${GIT_POST_REBASE_EXEC} ${GITSMART_POST_REBASE_EXECS_TAG}" \
-        >> "${GIT_REBASE_TODO_PATH}"
+        >>"${GIT_REBASE_TODO_PATH}"
     fi
 
     local todo_exec="sleep 0.1"
@@ -118,15 +118,15 @@ git_fixup_and_rebase () {
 
     # Collapse multiple spaces, so looks prettier when printed
     # by git-rebase.
-    echo "exec ${todo_exec} & ${GITSMART_POST_REBASE_EXECS_TAG}" \
-      | sed 's/ \+/ /g' \
-      >> "${GIT_REBASE_TODO_PATH}"
+    echo "exec ${todo_exec} & ${GITSMART_POST_REBASE_EXECS_TAG}" |
+      sed 's/ \+/ /g' \
+        >>"${GIT_REBASE_TODO_PATH}"
   else
     # Rebase succeeded without user intervention. We are clear to
     # pop the WIP commit... but we'll slide in an unnecessary and
     # unnecessarily complex state check first just to be paranoid.
-    double_triple_quadruple_check_rebase_complete ${pop_after} \
-      || exit 1
+    double_triple_quadruple_check_rebase_complete ${pop_after} ||
+      exit 1
 
     # Run any post-rebase user hooks.
     if [ -n "${GIT_POST_REBASE_EXEC}" ]; then
@@ -141,7 +141,7 @@ git_fixup_and_rebase () {
 
 # ***
 
-stash_untracked_changes () {
+stash_untracked_changes() {
   local pop_after=false
 
   if [ -n "$(git_status_porcelain)" ]; then
@@ -156,12 +156,12 @@ stash_untracked_changes () {
   ${pop_after}
 }
 
-maybe_unstash_changes () {
+maybe_unstash_changes() {
   local pop_after=$1
 
-  if ${pop_after:-false} \
-    && test "$(git log -1 --format=%s)" = "${GITSMART_GIT_FUP_WIP_COMMIT_MESSAGE}" \
-  ; then
+  if ${pop_after:-false} &&
+    test "$(git log -1 --format=%s)" = "${GITSMART_GIT_FUP_WIP_COMMIT_MESSAGE}" \
+    ; then
     # Aka `git pop1 --quiet`.
     git reset -q --mixed @~1
   fi
@@ -169,7 +169,7 @@ maybe_unstash_changes () {
 
 # ***
 
-print_error_rebase_failed () {
+print_error_rebase_failed() {
   >&2 echo
   >&2 echo "ALERT: git-fup stopped on unresolved merge conflict."
   >&2 echo "  Resolve conflicts and call \`git rebase --continue\`"
@@ -183,7 +183,7 @@ print_error_rebase_failed () {
 #   we can assume the rebase failed.
 # - While we're at it -- or just being unnecessarily paranoid --
 #   verify that the latest commit has the "WIP" message we used.
-double_triple_quadruple_check_rebase_complete () {
+double_triple_quadruple_check_rebase_complete() {
   local pop_after=$1
 
   local rebase_complete=true
@@ -227,9 +227,9 @@ double_triple_quadruple_check_rebase_complete () {
     rebase_complete=false
   fi
 
-  if ${pop_after} && \
+  if ${pop_after} &&
     [ "$(git_latest_commit_message)" != "${GITSMART_GIT_FUP_WIP_COMMIT_MESSAGE}" ] \
-  ; then
+    ; then
     echo
     echo "ERROR: There was an unexpected error:"
     echo "- The latest commit is not the \"WIP\" we made."
@@ -243,17 +243,17 @@ double_triple_quadruple_check_rebase_complete () {
 
 # +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ #
 
-git_status_porcelain () {
+git_status_porcelain() {
   git status --porcelain=v1
 }
 
-git_latest_commit_message () {
+git_latest_commit_message() {
   git --no-pager log -1 --pretty=%B
 }
 
 # +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ #
 
-main () {
+main() {
   set -e
 
   git_fixup_and_rebase "$@"
@@ -262,4 +262,3 @@ main () {
 if [ "$0" = "${BASH_SOURCE[0]}" ]; then
   main "$@"
 fi
-
