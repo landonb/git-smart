@@ -65,10 +65,23 @@ git_fixup_and_rebase() {
 
   local retcode=0
 
-  # Aka `git ria ${commit}^`
-  #  echo "GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash ${commit}^"
-  GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash ${commit}^ \
-    || retcode=$?
+  if ! ${TNEWTONS_KEEP_COMMIT_DATE:-false}; then
+    # Aka `git ria ${commit}^`
+    #  echo "GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash ${commit}^"
+    GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash ${commit}^
+  else
+    GIT_SEQUENCE_EDITOR='f () {
+      local rebase_todo_path="$1";
+
+      sed -i -E "
+        1!s/^pick ([^[:space:]]+).*\$/pick \1\nexec \
+exec_keep_commit_date() { \
+GIT_COMMITTER_DATE=\"\$(git log --no-walk --format=%cd \1)\" \
+git commit --amend --no-edit --allow-empty --no-verify -q; \
+}; exec_keep_commit_date/" "${rebase_todo_path}"; \
+    }; f "$1"' git rebase -i --autosquash ${commit}^ 3>&1 >&2 2>&3 3>&- |
+      sed -e '/Executing: exec_keep_commit_date() { /d'
+  fi || retcode=$?
 
   if [ ${retcode} -ne 0 ] && [ -f "${GIT_REBASE_TODO_PATH}" ]; then
     print_error_rebase_failed
