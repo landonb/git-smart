@@ -1803,12 +1803,19 @@
   # file extension for the Vim 'filetype' (so that syntax highlighting
   # works); otherwise, you can specify the filetype as the second arg.
   view = "! f() { \
+    local sha_colon_path=\"$1\"; \
     local extension=\"$2\"; \
+    local set_ft=\"\"; \
     if [ -z \"${extension}\" ]; then \
-      extension=\"${1##*.}\"; \
+      extension=\"${sha_colon_path##*.}\"; \
+      if [ \"${extension}\" != \"${sha_colon_path}\" ]; then \
+        set_ft=\"-c 'set ft=${extension}'\"; \
+      else \
+        >&2 echo \"No extension detected. Pass as second arg if you want.\"; \
+      fi; \
     fi; \
-    git show \"$1\" | \
-      view -c \"set ft=${extension}\" -; \
+    git show \"$sha_colon_path\" | \
+      eval view ${set_ft} -; \
   }; f"
 
 # #######################################################################
