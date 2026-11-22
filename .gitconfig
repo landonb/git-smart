@@ -1802,6 +1802,9 @@
   # Note if you specify just the commit:path, this command will use the
   # file extension for the Vim 'filetype' (so that syntax highlighting
   # works); otherwise, you can specify the filetype as the second arg.
+  #
+  # SAVVY: Prefers author's nvim-lazyb env., but no worries if absent,
+  # Neovim silently ignores the issue.
   view = "! f() { \
     local sha_colon_path=\"$1\"; \
     local extension=\"$2\"; \
@@ -1814,8 +1817,12 @@
         >&2 echo \"No extension detected. Pass as second arg if you want.\"; \
       fi; \
     fi; \
+    local nview=\"nvim\";  \
+    if ! command -v \"${nview}\" > /dev/null; then \
+      nview=\"view\";  \
+    fi; \
     git show \"$sha_colon_path\" | \
-      eval view ${set_ft} -; \
+      eval NVIM_APPNAME=${GITSMART_NVIM_APPNAME:-nvim_lazyb} ${nview} -R ${set_ft} -; \
   }; f"
 
 # #######################################################################
