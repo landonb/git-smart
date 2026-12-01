@@ -186,6 +186,14 @@ _git_safe() {
         >&2 echo "ALERT: Have you tried the \"better\" git-smart git-init?: git initci 😚👌"
         >&2 echo "- Conversely, disable this alert: GITSMART_INHIBIT_ALERT_INIT=true"
       fi
+    elif [ $# -eq 1 ] && [ "${cmd}" = "ls-files" ]; then
+      # Returns 'true' or 'false', or exits code 128 if not a repo.
+      if $(git rev-parse --is-bare-repository 2>/dev/null); then
+        >&2 echo "ALERT: This is a bare repository. Try one of these instead:"
+        >&2 echo "  git ls-tree --full-tree -r --name-only HEAD"
+        >&2 echo "  git ls-files --with-tree=HEAD"
+        # Run the git command anyway. There should be no output.
+      fi
     fi
   }
 
